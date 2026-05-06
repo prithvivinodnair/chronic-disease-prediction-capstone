@@ -1,0 +1,105 @@
+# =============================================================================
+# Chronic Disease Prediction Using Environmental Factors
+# Configuration File
+# =============================================================================
+
+project:
+  name: "Chronic Disease Prediction"
+  random_state: 42
+
+# ---------------------------------------------------------------------------
+# File paths (relative to project root)
+# ---------------------------------------------------------------------------
+paths:
+  raw_data: "data/raw"
+  interim_data: "data/interim"
+  processed_data: "data/processed"
+  final_data: "data/final"
+  reports: "reports"
+
+# ---------------------------------------------------------------------------
+# Raw data file names (inside data/raw/)
+# ---------------------------------------------------------------------------
+data_files:
+  brfss: "LLCP2022.XPT"
+  epa: "annual_conc_by_monitor_2022.csv"
+  census_dp03: "ACSDP5Y2022.DP03-Data.csv"
+  census_dp05: "ACSDP5Y2023.DP05-2026-03-14T223011.csv"
+  usda: "Food Access Research Atlas.csv"
+
+# ---------------------------------------------------------------------------
+# BRFSS configuration
+# ---------------------------------------------------------------------------
+brfss:
+  state_fips: 48 # Texas
+
+  # Outcome variables to predict
+  outcomes:
+    diabetes: "DIABETE4"
+    cvd_components:
+      - "CVDINFR4"
+      - "CVDCRHD4"
+    cvd_derived: "_MICHD"
+
+  # Predictor variable groups
+  predictors:
+    demographics:
+      - "_AGEG5YR" # Age group (5-year increments)
+      - "SEXVAR" # Sex (1=Male, 2=Female)
+      - "_RACE1" # Race/ethnicity
+      - "_EDUCAG" # Education level
+      - "_INCOMG1" # Income group
+      - "MARITAL" # Marital status
+      - "EMPLOY1" # Employment status
+      - "RENTHOM1" # Rent or own home
+    behaviors:
+      - "_SMOKER3" # Smoking status
+      - "EXERANY2" # Any exercise in past 30 days
+      - "_RFBING6" # Binge drinking
+      - "SLEPTIM1" # Sleep time (hours)
+      - "ALCDAY4" # Alcohol consumption days
+    health_status:
+      - "GENHLTH" # General health status
+      - "_BMI5" # BMI (times 100)
+      - "PHYSHLTH" # Physical health (days not good)
+      - "MENTHLTH" # Mental health (days not good)
+      - "_HLTHPLN" # Health plan coverage
+      - "CHECKUP1" # Last routine checkup
+    comorbidities:
+      - "HAVARTH4" # Arthritis diagnosis
+      - "CHCKDNY2" # Kidney disease
+
+  # Auxiliary variables for imputation (not used as predictors)
+  imputation_auxiliary:
+    - "WTKG3" # Weight in kilograms x 100 (for BMI component imputation)
+    - "HTM4" # Height in centimeters (for BMI component imputation)
+
+  # Geographic linking variable
+  geographic: "_STSTR" # Sampling stratum (contains geo region code)
+
+# ---------------------------------------------------------------------------
+# EPA air quality configuration
+# ---------------------------------------------------------------------------
+epa:
+  state_code: 48
+  pollutants:
+    - "PM2.5 - Local Conditions"
+    - "Ozone"
+
+# ---------------------------------------------------------------------------
+# Modeling configuration
+# ---------------------------------------------------------------------------
+modeling:
+  cv_folds: 5
+  algorithms:
+    - "LogisticRegression"
+    - "RandomForest"
+    - "XGBoost"
+  class_weight: "balanced"
+
+  # Nested model feature sets
+  feature_sets:
+    M1: "brfss_only" # Individual factors
+    M2: "brfss_plus_epa" # + Air quality
+    M3: "brfss_epa_census" # + Socioeconomic
+    M4: "brfss_epa_census_usda" # + Food access

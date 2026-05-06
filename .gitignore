@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+.tox/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+~$*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Claude Code local state
+.claude/
+
+# Project data: raw + intermediate + derived CSVs
+# Public BRFSS / EPA / Census / USDA source files are not redistributed
+# (too large + licensing). See README for re-download instructions.
+data/raw/
+data/interim/
+data/processed/
+data/final/*.csv
+data/final/*.parquet
+
+# Keep the canonical feature-set definitions (small JSON config)
+!data/final/feature_sets.json
+
+# Word/PowerPoint lock files
+~$*.docx
+~$*.pptx
+~$*.xlsx

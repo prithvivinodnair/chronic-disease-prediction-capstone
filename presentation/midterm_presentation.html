@@ -1,0 +1,3561 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chronic Disease Prediction Using Environmental Factors</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* === CSS CUSTOM PROPERTIES === */
+      :root {
+        --bg-primary: #0c1220;
+        --bg-card: #141e30;
+        --bg-card-alt: #1a2740;
+        --text-primary: #e8ecf1;
+        --text-secondary: #8896a8;
+        --accent: #00d4aa;
+        --accent-glow: rgba(0, 212, 170, 0.15);
+        --accent-warm: #ff6b6b;
+        --accent-blue: #4facfe;
+        --accent-purple: #a78bfa;
+        --accent-yellow: #fbbf24;
+        --font-display: "Manrope", sans-serif;
+        --font-body: "Manrope", sans-serif;
+        --title-size: clamp(1.8rem, 5vw, 3.8rem);
+        --h2-size: clamp(1.3rem, 3.5vw, 2.4rem);
+        --h3-size: clamp(1rem, 2.5vw, 1.5rem);
+        --body-size: clamp(0.7rem, 1.3vw, 1rem);
+        --small-size: clamp(0.6rem, 1vw, 0.85rem);
+        --slide-padding: clamp(1.5rem, 4vw, 4rem);
+        --content-gap: clamp(0.5rem, 2vw, 1.5rem);
+        --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+        --duration-normal: 0.6s;
+      }
+
+      /* === RESET === */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      /* === VIEWPORT BASE === */
+      html,
+      body {
+        height: 100%;
+        overflow-x: hidden;
+      }
+      html {
+        scroll-snap-type: y mandatory;
+        scroll-behavior: smooth;
+      }
+
+      .slide {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        scroll-snap-align: start;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        font-family: var(--font-body);
+        color: var(--text-primary);
+        background: var(--bg-primary);
+      }
+      .slide-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-height: 100%;
+        overflow: hidden;
+        padding: var(--slide-padding);
+      }
+      .card,
+      .container,
+      .content-box {
+        max-width: min(90vw, 1100px);
+        max-height: min(80vh, 700px);
+      }
+      img {
+        max-width: 100%;
+        max-height: min(50vh, 400px);
+        object-fit: contain;
+      }
+
+      @media (max-height: 700px) {
+        :root {
+          --slide-padding: clamp(0.75rem, 3vw, 2rem);
+          --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+          --title-size: clamp(1.25rem, 4.5vw, 2.5rem);
+          --h2-size: clamp(1rem, 3vw, 1.75rem);
+        }
+      }
+      @media (max-height: 600px) {
+        :root {
+          --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+          --title-size: clamp(1.1rem, 4vw, 2rem);
+          --body-size: clamp(0.65rem, 1.2vw, 0.9rem);
+        }
+        .nav-dots,
+        .keyboard-hint,
+        .decorative {
+          display: none;
+        }
+      }
+      @media (max-height: 500px) {
+        :root {
+          --slide-padding: clamp(0.4rem, 2vw, 1rem);
+          --title-size: clamp(1rem, 3.5vw, 1.5rem);
+          --body-size: clamp(0.6rem, 1vw, 0.8rem);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.2s !important;
+        }
+        html {
+          scroll-behavior: auto;
+        }
+      }
+
+      /* === BACKGROUND PATTERNS === */
+      .grid-bg::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(0, 212, 170, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 212, 170, 0.03) 1px, transparent 1px);
+        background-size: 60px 60px;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .gradient-orb {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(80px);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* === SLIDE NUMBER === */
+      .slide-number {
+        position: absolute;
+        top: clamp(1rem, 2vw, 2rem);
+        right: clamp(1rem, 2vw, 2rem);
+        font-size: var(--small-size);
+        color: var(--text-secondary);
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        z-index: 2;
+      }
+
+      /* === ANIMATIONS === */
+      .reveal {
+        opacity: 0;
+        transform: translateY(25px);
+        transition:
+          opacity var(--duration-normal) var(--ease-out-expo),
+          transform var(--duration-normal) var(--ease-out-expo);
+      }
+      .slide.visible .reveal {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .reveal:nth-child(1) {
+        transition-delay: 0.05s;
+      }
+      .reveal:nth-child(2) {
+        transition-delay: 0.15s;
+      }
+      .reveal:nth-child(3) {
+        transition-delay: 0.25s;
+      }
+      .reveal:nth-child(4) {
+        transition-delay: 0.35s;
+      }
+      .reveal:nth-child(5) {
+        transition-delay: 0.45s;
+      }
+      .reveal:nth-child(6) {
+        transition-delay: 0.55s;
+      }
+      .reveal:nth-child(7) {
+        transition-delay: 0.65s;
+      }
+
+      /* === TYPOGRAPHY === */
+      h1 {
+        font-size: var(--title-size);
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        font-size: var(--h2-size);
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        margin-bottom: var(--content-gap);
+      }
+      h3 {
+        font-size: var(--h3-size);
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      p,
+      li {
+        font-size: var(--body-size);
+        line-height: 1.5;
+        color: var(--text-secondary);
+      }
+      .accent {
+        color: var(--accent);
+      }
+      .accent-warm {
+        color: var(--accent-warm);
+      }
+      .accent-blue {
+        color: var(--accent-blue);
+      }
+      .accent-purple {
+        color: var(--accent-purple);
+      }
+
+      /* === TITLE SLIDE === */
+      .title-slide .slide-content {
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        gap: clamp(0.5rem, 1.5vw, 1.5rem);
+      }
+      .title-tag {
+        display: inline-block;
+        padding: clamp(0.3rem, 0.5vw, 0.5rem) clamp(0.8rem, 1.5vw, 1.5rem);
+        border: 1px solid var(--accent);
+        border-radius: 100px;
+        font-size: var(--small-size);
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .title-subtitle {
+        font-size: clamp(0.8rem, 1.5vw, 1.1rem);
+        color: var(--text-secondary);
+        max-width: 600px;
+      }
+      .title-team {
+        font-size: var(--small-size);
+        color: var(--text-secondary);
+        display: flex;
+        gap: clamp(1rem, 3vw, 3rem);
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .title-team span {
+        opacity: 0.7;
+      }
+      .title-divider {
+        width: 60px;
+        height: 2px;
+        background: var(--accent);
+        border-radius: 2px;
+      }
+
+      /* === BULLET LISTS === */
+      .bullet-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(0.4rem, 1vh, 0.8rem);
+      }
+      .bullet-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: clamp(0.5rem, 1vw, 0.8rem);
+        font-size: var(--body-size);
+      }
+      .bullet-list li::before {
+        content: "";
+        flex-shrink: 0;
+        width: clamp(5px, 0.5vw, 7px);
+        height: clamp(5px, 0.5vw, 7px);
+        background: var(--accent);
+        border-radius: 50%;
+        margin-top: clamp(0.4rem, 0.6vw, 0.55rem);
+      }
+
+      /* === DATA CARDS === */
+      .data-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: clamp(0.5rem, 1vw, 1rem);
+      }
+      .data-card {
+        background: var(--bg-card);
+        border-radius: 10px;
+        padding: clamp(0.8rem, 1.5vw, 1.2rem);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        transition: border-color 0.3s ease;
+      }
+      .data-card:hover {
+        border-color: var(--accent);
+      }
+      .data-card-label {
+        font-size: var(--small-size);
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 600;
+        margin-bottom: clamp(0.2rem, 0.5vw, 0.4rem);
+      }
+      .data-card-value {
+        font-size: clamp(1.2rem, 2.5vw, 2rem);
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .data-card-desc {
+        font-size: var(--small-size);
+        color: var(--text-secondary);
+        margin-top: 0.3rem;
+      }
+
+      /* === TABLES === */
+      .data-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: var(--small-size);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .data-table th {
+        background: var(--accent);
+        color: var(--bg-primary);
+        padding: clamp(0.4rem, 0.8vw, 0.7rem) clamp(0.5rem, 1vw, 1rem);
+        font-weight: 700;
+        text-align: left;
+        font-size: var(--small-size);
+        white-space: nowrap;
+      }
+      .data-table td {
+        padding: clamp(0.3rem, 0.6vw, 0.6rem) clamp(0.5rem, 1vw, 1rem);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: var(--text-primary);
+        font-variant-numeric: tabular-nums;
+      }
+      .data-table tr:nth-child(even) td {
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .data-table tr:hover td {
+        background: rgba(0, 212, 170, 0.05);
+      }
+      .data-table .highlight {
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .data-table .dim {
+        color: var(--text-secondary);
+      }
+      .data-table .negative {
+        color: var(--accent-warm);
+      }
+
+      /* === NESTED MODEL VISUAL === */
+      .model-stack {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(0.3rem, 0.6vw, 0.5rem);
+        max-width: 800px;
+      }
+      .model-bar {
+        display: flex;
+        align-items: center;
+        border-radius: 8px;
+        padding: clamp(0.5rem, 1vw, 0.8rem) clamp(0.8rem, 1.5vw, 1.2rem);
+        gap: clamp(0.5rem, 1vw, 1rem);
+        position: relative;
+        overflow: hidden;
+      }
+      .model-bar-label {
+        font-weight: 800;
+        font-size: clamp(0.8rem, 1.5vw, 1.1rem);
+        min-width: 35px;
+        flex-shrink: 0;
+      }
+      .model-bar-count {
+        font-size: var(--small-size);
+        font-weight: 700;
+        flex-shrink: 0;
+        padding: 0.15rem 0.5rem;
+        border-radius: 100px;
+        background: rgba(0, 0, 0, 0.3);
+      }
+      .model-bar-desc {
+        font-size: var(--small-size);
+        color: rgba(255, 255, 255, 0.8);
+        flex: 1;
+      }
+      .m1-bar {
+        background: linear-gradient(135deg, #1e3a5f, #2a5298);
+        width: 55%;
+      }
+      .m2-bar {
+        background: linear-gradient(135deg, #1e5f4a, #2a9874);
+        width: 65%;
+      }
+      .m3-bar {
+        background: linear-gradient(135deg, #4a1e5f, #7a2a98);
+        width: 82%;
+      }
+      .m4-bar {
+        background: linear-gradient(135deg, #5f3a1e, #98682a);
+        width: 100%;
+      }
+
+      /* === CHALLENGE CARDS === */
+      .challenge-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: clamp(0.5rem, 1vw, 0.8rem);
+      }
+      .challenge-card {
+        background: var(--bg-card);
+        border-radius: 10px;
+        padding: clamp(0.6rem, 1.2vw, 1rem);
+        border-left: 3px solid var(--accent-warm);
+        display: flex;
+        gap: clamp(0.5rem, 1vw, 0.8rem);
+        align-items: flex-start;
+      }
+      .challenge-card h4 {
+        font-size: var(--small-size);
+        font-weight: 700;
+        color: var(--accent-warm);
+        margin-bottom: 0.3rem;
+      }
+      .challenge-card p {
+        font-size: var(--small-size);
+        color: var(--text-secondary);
+        line-height: 1.4;
+      }
+      .challenge-card .solution {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .challenge-icon {
+        flex-shrink: 0;
+        width: clamp(32px, 3vw, 44px);
+        height: clamp(32px, 3vw, 44px);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 107, 107, 0.1);
+      }
+      .challenge-icon svg {
+        width: 60%;
+        height: 60%;
+      }
+
+      /* === INSIGHT CARDS === */
+      .insight-grid {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(0.5rem, 1vw, 0.8rem);
+      }
+      .insight-card {
+        display: flex;
+        align-items: flex-start;
+        gap: clamp(0.5rem, 1vw, 1rem);
+        background: var(--bg-card);
+        border-radius: 10px;
+        padding: clamp(0.6rem, 1.2vw, 1rem);
+      }
+      .insight-num {
+        font-size: clamp(1.2rem, 2vw, 1.8rem);
+        font-weight: 800;
+        color: var(--accent);
+        flex-shrink: 0;
+        line-height: 1;
+        min-width: 35px;
+      }
+      .insight-text h4 {
+        font-size: var(--body-size);
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.2rem;
+      }
+      .insight-text p {
+        font-size: var(--small-size);
+      }
+
+      /* === FINDING TAG === */
+      .finding-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: clamp(0.3rem, 0.5vw, 0.5rem) clamp(0.6rem, 1vw, 1rem);
+        border-radius: 6px;
+        font-size: var(--small-size);
+        font-weight: 700;
+        margin-top: clamp(0.3rem, 0.8vw, 0.8rem);
+      }
+      .finding-neutral {
+        background: rgba(139, 92, 246, 0.15);
+        color: var(--accent-purple);
+      }
+      .finding-negative {
+        background: rgba(255, 107, 107, 0.15);
+        color: var(--accent-warm);
+      }
+      .finding-positive {
+        background: rgba(0, 212, 170, 0.15);
+        color: var(--accent);
+      }
+
+      /* === PROGRESS BAR === */
+      .progress-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 3px;
+        background: var(--accent);
+        z-index: 1000;
+        width: 0%;
+        transition: width 0.3s ease;
+      }
+
+      /* === NAV DOTS === */
+      .nav-dots {
+        position: fixed;
+        right: clamp(0.5rem, 1vw, 1.5rem);
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: clamp(4px, 0.5vh, 8px);
+        z-index: 1000;
+      }
+      .nav-dot {
+        width: clamp(6px, 0.6vw, 8px);
+        height: clamp(6px, 0.6vw, 8px);
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: none;
+      }
+      .nav-dot.active {
+        background: var(--accent);
+        box-shadow: 0 0 8px var(--accent-glow);
+      }
+
+      /* === THANK YOU SLIDE === */
+      .thank-slide .slide-content {
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+      }
+
+      /* === TWO-COLUMN LAYOUT === */
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: clamp(1rem, 2vw, 2rem);
+        align-items: start;
+      }
+      .three-col {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr 0.8fr;
+        gap: clamp(0.8rem, 1.5vw, 1.5rem);
+        align-items: start;
+      }
+
+      /* === PIPELINE DIAGRAM === */
+      .pipeline {
+        display: flex;
+        align-items: center;
+        gap: clamp(0.3rem, 0.5vw, 0.5rem);
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .pipeline-node {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.3rem;
+        background: var(--bg-card);
+        border-radius: 12px;
+        padding: clamp(0.5rem, 1vw, 0.8rem) clamp(0.6rem, 1.2vw, 1rem);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        min-width: clamp(80px, 10vw, 120px);
+        text-align: center;
+      }
+      .pipeline-node.active {
+        border-color: var(--accent);
+        box-shadow: 0 0 20px rgba(0, 212, 170, 0.1);
+      }
+      .pipeline-node-icon {
+        width: clamp(28px, 3vw, 40px);
+        height: clamp(28px, 3vw, 40px);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .pipeline-node-icon svg {
+        width: 55%;
+        height: 55%;
+      }
+      .pipeline-node-label {
+        font-size: var(--small-size);
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+      .pipeline-node-sub {
+        font-size: clamp(0.5rem, 0.8vw, 0.7rem);
+        color: var(--text-secondary);
+      }
+      .pipeline-arrow {
+        color: var(--text-secondary);
+        font-size: clamp(0.8rem, 1.5vw, 1.2rem);
+        opacity: 0.5;
+      }
+
+      /* === STAT WITH ICON === */
+      .stat-icon-card {
+        background: var(--bg-card);
+        border-radius: 12px;
+        padding: clamp(0.8rem, 1.5vw, 1.2rem);
+        display: flex;
+        align-items: center;
+        gap: clamp(0.6rem, 1vw, 1rem);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .stat-icon-circle {
+        flex-shrink: 0;
+        width: clamp(40px, 4vw, 56px);
+        height: clamp(40px, 4vw, 56px);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .stat-icon-circle svg {
+        width: 50%;
+        height: 50%;
+      }
+      .stat-info {
+        flex: 1;
+      }
+      .stat-info .big {
+        font-size: clamp(1.4rem, 2.5vw, 2.2rem);
+        font-weight: 800;
+        line-height: 1;
+      }
+      .stat-info .label {
+        font-size: var(--small-size);
+        color: var(--text-secondary);
+        margin-top: 0.2rem;
+      }
+
+      /* === METHODOLOGY FLOW === */
+      .method-flow {
+        display: flex;
+        align-items: stretch;
+        gap: clamp(0.3rem, 0.5vw, 0.5rem);
+        overflow: hidden;
+      }
+      .method-step {
+        flex: 1;
+        background: var(--bg-card);
+        border-radius: 10px;
+        padding: clamp(0.5rem, 1vw, 0.8rem);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 0.3rem;
+        position: relative;
+        border-top: 2px solid var(--accent);
+      }
+      .method-step-num {
+        font-size: clamp(1.2rem, 2vw, 1.6rem);
+        font-weight: 800;
+        color: var(--accent);
+        opacity: 0.3;
+      }
+      .method-step-title {
+        font-size: var(--small-size);
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+      .method-step-desc {
+        font-size: clamp(0.5rem, 0.8vw, 0.7rem);
+        color: var(--text-secondary);
+      }
+
+      /* === DECISION CARDS === */
+      .decision-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: clamp(0.5rem, 1vw, 0.8rem);
+      }
+      .decision-card {
+        background: var(--bg-card);
+        border-radius: 10px;
+        padding: clamp(0.6rem, 1.2vw, 1rem);
+        border-top: 2px solid var(--accent-purple);
+      }
+      .decision-card h4 {
+        font-size: var(--small-size);
+        font-weight: 700;
+        color: var(--accent-purple);
+        margin-bottom: 0.4rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .decision-card p {
+        font-size: var(--small-size);
+        color: var(--text-secondary);
+        line-height: 1.4;
+      }
+      .decision-visual {
+        margin-top: 0.4rem;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 6px;
+        padding: 0.4rem;
+        overflow: hidden;
+      }
+
+      /* === AUC BAR CHART === */
+      .auc-chart {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(0.3rem, 0.5vw, 0.5rem);
+      }
+      .auc-chart-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+      }
+      .auc-chart-label {
+        font-size: var(--small-size);
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.15rem;
+      }
+      .auc-bar-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .auc-bar-tag {
+        font-size: clamp(0.5rem, 0.7vw, 0.65rem);
+        font-weight: 600;
+        min-width: clamp(20px, 2vw, 28px);
+        color: var(--text-secondary);
+      }
+      .auc-bar-track {
+        flex: 1;
+        height: clamp(14px, 1.5vw, 20px);
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 4px;
+        overflow: hidden;
+        position: relative;
+      }
+      .auc-bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 1.2s var(--ease-out-expo);
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 0.4rem;
+        font-size: clamp(0.5rem, 0.7vw, 0.65rem);
+        font-weight: 700;
+        color: var(--bg-primary);
+      }
+      .slide:not(.visible) .auc-bar-fill {
+        width: 0% !important;
+      }
+
+      /* === TIMELINE === */
+      .timeline {
+        display: flex;
+        align-items: flex-start;
+        gap: 0;
+        position: relative;
+        padding-top: clamp(0.5rem, 1vw, 1rem);
+      }
+      .timeline::before {
+        content: "";
+        position: absolute;
+        top: calc(clamp(0.5rem, 1vw, 1rem) + clamp(14px, 1.5vw, 20px));
+        left: 5%;
+        right: 5%;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .timeline-item {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 0.4rem;
+        position: relative;
+      }
+      .timeline-dot {
+        width: clamp(28px, 3vw, 40px);
+        height: clamp(28px, 3vw, 40px);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--small-size);
+        font-weight: 800;
+        z-index: 1;
+      }
+      .timeline-dot.done {
+        background: var(--accent);
+        color: var(--bg-primary);
+      }
+      .timeline-dot.pending {
+        background: var(--bg-card);
+        color: var(--text-secondary);
+        border: 2px solid rgba(255, 255, 255, 0.15);
+      }
+      .timeline-label {
+        font-size: var(--small-size);
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+      .timeline-desc {
+        font-size: clamp(0.5rem, 0.7vw, 0.65rem);
+        color: var(--text-secondary);
+        max-width: 120px;
+      }
+
+      /* === WAVEFORM HERO === */
+      .hero-visual {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 45%;
+        opacity: 0.12;
+        pointer-events: none;
+        z-index: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      @keyframes wavePulse {
+        0%,
+        100% {
+          opacity: 0.6;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      .wave-line {
+        animation: wavePulse 3s ease-in-out infinite;
+      }
+      .wave-line:nth-child(2) {
+        animation-delay: 0.5s;
+      }
+      .wave-line:nth-child(3) {
+        animation-delay: 1s;
+      }
+
+      /* === DATA SOURCE MAP VISUAL === */
+      .data-source-visual {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(0.5rem, 1vw, 1rem);
+      }
+
+      /* === INFO BOX === */
+      .info-box {
+        background: var(--bg-card);
+        border-radius: 8px;
+        padding: clamp(0.5rem, 1vw, 0.8rem);
+        border-left: 3px solid var(--accent-blue);
+      }
+      .info-box h4 {
+        font-size: var(--small-size);
+        font-weight: 700;
+        color: var(--accent-blue);
+        margin-bottom: 0.2rem;
+      }
+      .info-box p {
+        font-size: var(--small-size);
+        color: var(--text-secondary);
+        line-height: 1.4;
+      }
+
+      /* === METRIC TAGS === */
+      .metric-tags {
+        display: flex;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+        margin-top: clamp(0.3rem, 0.5vw, 0.5rem);
+      }
+      .metric-tag {
+        display: inline-block;
+        padding: 0.15rem 0.5rem;
+        border-radius: 100px;
+        font-size: clamp(0.5rem, 0.7vw, 0.65rem);
+        font-weight: 700;
+        background: rgba(0, 212, 170, 0.12);
+        color: var(--accent);
+        border: 1px solid rgba(0, 212, 170, 0.2);
+      }
+
+      /* === ALGO CARDS === */
+      .algo-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: clamp(0.4rem, 0.8vw, 0.6rem);
+      }
+      .algo-card {
+        background: var(--bg-card);
+        border-radius: 10px;
+        padding: clamp(0.5rem, 1vw, 0.8rem);
+        text-align: center;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.3rem;
+      }
+      .algo-card-icon {
+        width: clamp(32px, 3vw, 44px);
+        height: clamp(32px, 3vw, 44px);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .algo-card-icon svg {
+        width: 55%;
+        height: 55%;
+      }
+      .algo-card h4 {
+        font-size: var(--small-size);
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+      .algo-card p {
+        font-size: clamp(0.5rem, 0.7vw, 0.65rem);
+        color: var(--text-secondary);
+      }
+
+      /* === TASK CARDS === */
+      .task-card {
+        background: var(--bg-card);
+        border-radius: 10px;
+        padding: clamp(0.5rem, 1vw, 0.8rem);
+        border-left: 3px solid var(--accent-yellow);
+      }
+      .task-card h4 {
+        font-size: var(--small-size);
+        font-weight: 700;
+        color: var(--accent-yellow);
+        margin-bottom: 0.2rem;
+      }
+      .task-card p {
+        font-size: var(--small-size);
+        color: var(--text-secondary);
+        line-height: 1.4;
+      }
+
+      /* === ACCENT BAR === */
+      .rq-bar {
+        background: linear-gradient(
+          90deg,
+          rgba(0, 212, 170, 0.15),
+          rgba(79, 172, 254, 0.15)
+        );
+        border-left: 3px solid var(--accent);
+        border-radius: 0 8px 8px 0;
+        padding: clamp(0.5rem, 1vw, 0.8rem) clamp(0.8rem, 1.5vw, 1.2rem);
+        font-size: var(--body-size);
+        color: var(--text-primary);
+        font-weight: 600;
+        font-style: italic;
+      }
+
+      /* === GROUPED BAR CHART === */
+      .grouped-chart {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(0.4rem, 0.8vw, 0.6rem);
+      }
+      .grouped-chart-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+      }
+      .grouped-chart-label {
+        font-size: var(--small-size);
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.1rem;
+      }
+      .grouped-bar-row {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .grouped-bar-tag {
+        font-size: clamp(0.45rem, 0.6vw, 0.6rem);
+        font-weight: 600;
+        min-width: clamp(18px, 2vw, 24px);
+        color: var(--text-secondary);
+      }
+      .grouped-bar-track {
+        flex: 1;
+        height: clamp(10px, 1.2vw, 16px);
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .grouped-bar-fill {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 1.2s var(--ease-out-expo);
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 0.3rem;
+        font-size: clamp(0.45rem, 0.6vw, 0.55rem);
+        font-weight: 700;
+        color: var(--bg-primary);
+      }
+      .slide:not(.visible) .grouped-bar-fill {
+        width: 0% !important;
+      }
+
+      /* === TAKEAWAY BOX === */
+      .takeaway-box {
+        background: linear-gradient(
+          135deg,
+          rgba(0, 212, 170, 0.1),
+          rgba(79, 172, 254, 0.08)
+        );
+        border: 1px solid rgba(0, 212, 170, 0.2);
+        border-radius: 12px;
+        padding: clamp(0.8rem, 1.5vw, 1.5rem);
+        margin-top: clamp(0.5rem, 1vw, 1rem);
+        max-width: 600px;
+      }
+      .takeaway-box p {
+        font-size: var(--body-size);
+        color: var(--text-primary);
+        text-align: center;
+        font-weight: 500;
+      }
+
+      @media (max-width: 700px) {
+        .challenge-grid,
+        .decision-grid,
+        .two-col,
+        .three-col {
+          grid-template-columns: 1fr;
+        }
+        .data-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .algo-grid {
+          grid-template-columns: 1fr 1fr 1fr;
+        }
+        .title-team {
+          flex-direction: column;
+          gap: 0.3rem;
+        }
+        .hero-visual {
+          display: none;
+        }
+        .method-flow {
+          flex-wrap: wrap;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="progress-bar" id="progressBar"></div>
+    <nav class="nav-dots" id="navDots"></nav>
+
+    <!-- ==================== SLIDE 1: TITLE ==================== -->
+    <section class="slide title-slide grid-bg" data-slide="0">
+      <div
+        class="gradient-orb"
+        style="
+          width: 400px;
+          height: 400px;
+          background: rgba(0, 212, 170, 0.08);
+          top: -10%;
+          right: -5%;
+        "
+      ></div>
+      <div
+        class="gradient-orb"
+        style="
+          width: 300px;
+          height: 300px;
+          background: rgba(79, 172, 254, 0.06);
+          bottom: -5%;
+          left: 10%;
+        "
+      ></div>
+      <div class="hero-visual">
+        <svg
+          viewBox="0 0 400 300"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            class="wave-line"
+            d="M0 150 L60 150 L80 150 L100 80 L110 200 L120 60 L130 190 L140 150 L200 150 L220 150 L240 80 L250 200 L260 60 L270 190 L280 150 L400 150"
+            stroke="#00d4aa"
+            stroke-width="2"
+            fill="none"
+            opacity="0.8"
+          />
+          <path
+            class="wave-line"
+            d="M0 170 L70 170 L90 170 L110 120 L118 200 L128 100 L138 195 L148 170 L210 170 L230 170 L250 120 L258 200 L268 100 L278 195 L288 170 L400 170"
+            stroke="#4facfe"
+            stroke-width="1.5"
+            fill="none"
+            opacity="0.5"
+          />
+          <circle cx="120" cy="60" r="6" fill="#00d4aa" opacity="0.8" />
+          <circle cx="260" cy="60" r="6" fill="#4facfe" opacity="0.8" />
+          <circle cx="130" cy="190" r="4" fill="#ff6b6b" opacity="0.6" />
+          <circle cx="270" cy="190" r="4" fill="#a78bfa" opacity="0.6" />
+          <circle cx="50" cy="80" r="3" fill="#fbbf24" opacity="0.4" />
+          <circle cx="170" cy="60" r="2" fill="#00d4aa" opacity="0.3" />
+          <circle cx="320" cy="100" r="3" fill="#4facfe" opacity="0.3" />
+          <circle cx="350" cy="200" r="2" fill="#a78bfa" opacity="0.3" />
+          <line
+            x1="50"
+            y1="80"
+            x2="120"
+            y2="60"
+            stroke="#fbbf24"
+            stroke-width="0.5"
+            opacity="0.3"
+          />
+          <line
+            x1="170"
+            y1="60"
+            x2="260"
+            y2="60"
+            stroke="#00d4aa"
+            stroke-width="0.5"
+            opacity="0.2"
+          />
+        </svg>
+      </div>
+      <div class="slide-content" style="z-index: 1">
+        <div class="title-tag reveal">Capstone Midterm Presentation</div>
+        <h1 class="reveal">
+          Chronic Disease Prediction<br />Using
+          <span class="accent">Environmental Factors</span>
+        </h1>
+        <div class="title-divider reveal"></div>
+        <p class="title-subtitle reveal">
+          Can air quality, socioeconomic conditions, and food access improve
+          prediction of diabetes and cardiovascular disease?
+        </p>
+        <div class="title-team reveal">
+          <span>Prithvi Vinod Nair</span>
+          <span>Dasaradhi Boddu</span>
+          <span>Venkata Nagasai Sreeram Avasarala</span>
+        </div>
+        <p
+          class="title-subtitle reveal"
+          style="opacity: 0.4; font-size: var(--small-size)"
+        >
+          March 2026
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: PROBLEM & RESEARCH QUESTION ==================== -->
+    <section class="slide grid-bg" data-slide="1">
+      <span class="slide-number">02</span>
+      <div class="slide-content" style="gap: var(--content-gap)">
+        <h2 class="reveal">
+          The <span class="accent-warm">Problem</span> &amp; Research Question
+        </h2>
+        <div class="three-col">
+          <!-- Left: Stat cards -->
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: clamp(0.5rem, 1vw, 0.8rem);
+            "
+          >
+            <div class="stat-icon-card reveal">
+              <div
+                class="stat-icon-circle"
+                style="background: rgba(255, 107, 107, 0.15)"
+              >
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+                    fill="#ff6b6b"
+                  />
+                </svg>
+              </div>
+              <div class="stat-info">
+                <div class="big" style="color: var(--accent-warm)">695K</div>
+                <div class="label">
+                  CVD deaths/year &mdash; #1 killer in the US
+                </div>
+              </div>
+            </div>
+            <div class="stat-icon-card reveal">
+              <div
+                class="stat-icon-circle"
+                style="background: rgba(0, 212, 170, 0.15)"
+              >
+                <svg viewBox="0 0 24 24" fill="none">
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="9"
+                    stroke="#00d4aa"
+                    stroke-width="2"
+                  />
+                  <path
+                    d="M12 7v5l3 3"
+                    stroke="#00d4aa"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </div>
+              <div class="stat-info">
+                <div class="big" style="color: var(--accent)">38.4M</div>
+                <div class="label">
+                  Americans with diabetes &mdash; 7th cause of death
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Center: Disease burden chart + gap callout -->
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: clamp(0.5rem, 1vw, 0.8rem);
+            "
+          >
+            <div
+              class="reveal"
+              style="
+                background: var(--bg-card);
+                border-radius: 10px;
+                padding: clamp(0.6rem, 1.2vw, 1rem);
+              "
+            >
+              <p
+                style="
+                  font-size: var(--small-size);
+                  font-weight: 700;
+                  color: var(--text-primary);
+                  margin-bottom: 0.5rem;
+                "
+              >
+                Disease Burden Scale
+              </p>
+              <svg
+                viewBox="0 0 280 100"
+                style="width: 100%; max-height: min(18vh, 110px)"
+              >
+                <text
+                  x="0"
+                  y="22"
+                  fill="#8896a8"
+                  font-size="9"
+                  font-family="Manrope"
+                >
+                  Diabetes
+                </text>
+                <rect
+                  x="65"
+                  y="10"
+                  width="195"
+                  height="18"
+                  rx="4"
+                  fill="#00d4aa"
+                  opacity="0.8"
+                />
+                <text
+                  x="268"
+                  y="23"
+                  fill="#0c1220"
+                  font-size="8"
+                  font-weight="700"
+                  font-family="Manrope"
+                  text-anchor="end"
+                >
+                  38.4M affected
+                </text>
+                <text
+                  x="0"
+                  y="55"
+                  fill="#8896a8"
+                  font-size="9"
+                  font-family="Manrope"
+                >
+                  CVD
+                </text>
+                <rect
+                  x="65"
+                  y="43"
+                  width="215"
+                  height="18"
+                  rx="4"
+                  fill="#ff6b6b"
+                  opacity="0.8"
+                />
+                <text
+                  x="268"
+                  y="56"
+                  fill="#0c1220"
+                  font-size="8"
+                  font-weight="700"
+                  font-family="Manrope"
+                  text-anchor="end"
+                >
+                  695K deaths/yr
+                </text>
+                <text
+                  x="0"
+                  y="88"
+                  fill="#8896a8"
+                  font-size="9"
+                  font-family="Manrope"
+                >
+                  Models
+                </text>
+                <rect
+                  x="65"
+                  y="75"
+                  width="100"
+                  height="18"
+                  rx="4"
+                  fill="rgba(139,92,246,0.3)"
+                />
+                <text
+                  x="70"
+                  y="88"
+                  fill="#a78bfa"
+                  font-size="8"
+                  font-weight="700"
+                  font-family="Manrope"
+                >
+                  Mostly clinical only
+                </text>
+              </svg>
+            </div>
+            <div
+              class="reveal"
+              style="
+                background: rgba(255, 107, 107, 0.08);
+                border-radius: 8px;
+                padding: clamp(0.4rem, 0.8vw, 0.6rem);
+                border: 1px solid rgba(255, 107, 107, 0.2);
+                text-align: center;
+              "
+            >
+              <p
+                style="
+                  font-size: var(--small-size);
+                  font-weight: 700;
+                  color: var(--accent-warm);
+                "
+              >
+                The Gap
+              </p>
+              <p
+                style="
+                  font-size: var(--small-size);
+                  color: var(--text-secondary);
+                "
+              >
+                Environmental data rarely integrated into clinical prediction
+                models
+              </p>
+            </div>
+          </div>
+          <!-- Right: Mini pipeline + info boxes -->
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: clamp(0.5rem, 1vw, 0.8rem);
+            "
+          >
+            <div
+              class="reveal"
+              style="
+                background: var(--bg-card);
+                border-radius: 10px;
+                padding: clamp(0.5rem, 1vw, 0.8rem);
+              "
+            >
+              <p
+                style="
+                  font-size: var(--small-size);
+                  font-weight: 700;
+                  color: var(--text-primary);
+                  margin-bottom: 0.4rem;
+                "
+              >
+                Nested Model Design
+              </p>
+              <svg
+                viewBox="0 0 160 80"
+                style="width: 100%; max-height: min(10vh, 70px)"
+              >
+                <rect
+                  x="2"
+                  y="2"
+                  width="88"
+                  height="15"
+                  rx="4"
+                  fill="#2a5298"
+                />
+                <text
+                  x="6"
+                  y="13"
+                  fill="#e8ecf1"
+                  font-size="7"
+                  font-family="Manrope"
+                  font-weight="700"
+                >
+                  M1 Behavioral
+                </text>
+                <rect
+                  x="2"
+                  y="22"
+                  width="104"
+                  height="15"
+                  rx="4"
+                  fill="#2a9874"
+                />
+                <text
+                  x="6"
+                  y="33"
+                  fill="#e8ecf1"
+                  font-size="7"
+                  font-family="Manrope"
+                  font-weight="700"
+                >
+                  M2 +Environment
+                </text>
+                <rect
+                  x="2"
+                  y="42"
+                  width="131"
+                  height="15"
+                  rx="4"
+                  fill="#7a2a98"
+                />
+                <text
+                  x="6"
+                  y="53"
+                  fill="#e8ecf1"
+                  font-size="7"
+                  font-family="Manrope"
+                  font-weight="700"
+                >
+                  M3 +Socioeconomic
+                </text>
+                <rect
+                  x="2"
+                  y="62"
+                  width="156"
+                  height="15"
+                  rx="4"
+                  fill="#98682a"
+                />
+                <text
+                  x="6"
+                  y="73"
+                  fill="#e8ecf1"
+                  font-size="7"
+                  font-family="Manrope"
+                  font-weight="700"
+                >
+                  M4 +Food Access
+                </text>
+              </svg>
+            </div>
+            <div class="info-box reveal">
+              <h4>DeLong's Test</h4>
+              <p>Statistical comparison of AUC between nested models</p>
+            </div>
+            <div
+              class="info-box reveal"
+              style="border-left-color: var(--accent-purple)"
+            >
+              <h4 style="color: var(--accent-purple)">Two Outcomes</h4>
+              <p>CVD (cardiovascular) and Diabetes binary classification</p>
+            </div>
+          </div>
+        </div>
+        <!-- Research Question bar -->
+        <div
+          class="rq-bar reveal"
+          style="margin-top: clamp(0.3rem, 0.6vw, 0.5rem)"
+        >
+          RQ: Do environmental, socioeconomic, and food-access features
+          significantly improve AUC over behavioral-only baselines?
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: DATA SOURCES ==================== -->
+    <section class="slide grid-bg" data-slide="2">
+      <span class="slide-number">03</span>
+      <div class="slide-content" style="gap: var(--content-gap)">
+        <h2 class="reveal">Data <span class="accent-blue">Sources</span></h2>
+        <div class="two-col">
+          <!-- Left: Data source cards -->
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: clamp(0.5rem, 1vw, 0.8rem);
+            "
+          >
+            <div class="data-card reveal">
+              <div class="data-card-label">BRFSS</div>
+              <div class="data-card-value">400K+</div>
+              <div class="data-card-desc">
+                Survey respondents/yr &mdash; behavioral risk factors,
+                demographics, chronic disease status
+              </div>
+            </div>
+            <div class="data-card reveal">
+              <div class="data-card-label">EPA AQS</div>
+              <div class="data-card-value" style="color: var(--accent-warm)">
+                PM2.5
+              </div>
+              <div class="data-card-desc">
+                Daily air quality from monitoring stations &mdash; county-level
+                annual means
+              </div>
+            </div>
+            <div class="data-card reveal">
+              <div class="data-card-label">Census ACS</div>
+              <div class="data-card-value" style="color: var(--accent-purple)">
+                25+
+              </div>
+              <div class="data-card-desc">
+                Socioeconomic variables &mdash; income, poverty, education,
+                insurance at county level
+              </div>
+            </div>
+            <div class="data-card reveal">
+              <div class="data-card-label">USDA Atlas</div>
+              <div class="data-card-value" style="color: var(--accent-yellow)">
+                15+
+              </div>
+              <div class="data-card-desc">
+                Food access variables &mdash; food deserts, SNAP, store
+                proximity metrics
+              </div>
+            </div>
+          </div>
+          <!-- Right: Texas map SVG -->
+          <div
+            class="reveal"
+            style="
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: clamp(0.5rem, 1vw, 0.8rem);
+            "
+          >
+            <div
+              style="
+                background: var(--bg-card);
+                border-radius: 12px;
+                padding: clamp(0.8rem, 1.5vw, 1.2rem);
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+              "
+            >
+              <p
+                style="
+                  font-size: var(--small-size);
+                  font-weight: 700;
+                  color: var(--text-primary);
+                  margin-bottom: 0.5rem;
+                "
+              >
+                Texas Sampling Regions
+              </p>
+              <svg
+                viewBox="0 0 300 280"
+                style="width: 100%; max-height: min(45vh, 320px)"
+              >
+                <!-- Simplified Texas outline -->
+                <path
+                  d="M60 20 L180 20 L185 25 L200 30 L210 28 L225 35 L240 60 L250 80 L260 95 L270 110 L275 130 L280 155 L275 170 L265 190 L250 210 L230 230 L210 245 L185 255 L170 260 L155 258 L140 250 L125 245 L110 250 L100 260 L90 265 L80 260 L70 245 L60 225 L50 200 L40 170 L35 140 L30 110 L35 80 L40 55 L50 35 Z"
+                  fill="none"
+                  stroke="#2a5298"
+                  stroke-width="2"
+                  opacity="0.6"
+                />
+                <!-- Fill -->
+                <path
+                  d="M60 20 L180 20 L185 25 L200 30 L210 28 L225 35 L240 60 L250 80 L260 95 L270 110 L275 130 L280 155 L275 170 L265 190 L250 210 L230 230 L210 245 L185 255 L170 260 L155 258 L140 250 L125 245 L110 250 L100 260 L90 265 L80 260 L70 245 L60 225 L50 200 L40 170 L35 140 L30 110 L35 80 L40 55 L50 35 Z"
+                  fill="rgba(42,82,152,0.15)"
+                />
+                <!-- 25 sampling region dots -->
+                <circle cx="150" cy="60" r="5" fill="#00d4aa" opacity="0.8">
+                  <title>Dallas-Fort Worth</title>
+                </circle>
+                <circle cx="200" cy="70" r="5" fill="#00d4aa" opacity="0.8">
+                  <title>Tyler</title>
+                </circle>
+                <circle cx="100" cy="80" r="4" fill="#4facfe" opacity="0.8">
+                  <title>Lubbock</title>
+                </circle>
+                <circle cx="130" cy="90" r="4" fill="#4facfe" opacity="0.7">
+                  <title>Abilene</title>
+                </circle>
+                <circle cx="170" cy="85" r="4" fill="#00d4aa" opacity="0.7">
+                  <title>Waco</title>
+                </circle>
+                <circle cx="230" cy="90" r="4" fill="#ff6b6b" opacity="0.7">
+                  <title>Lufkin</title>
+                </circle>
+                <circle cx="70" cy="110" r="4" fill="#a78bfa" opacity="0.7">
+                  <title>Midland</title>
+                </circle>
+                <circle cx="110" cy="120" r="4" fill="#a78bfa" opacity="0.7">
+                  <title>San Angelo</title>
+                </circle>
+                <circle cx="155" cy="115" r="5" fill="#00d4aa" opacity="0.9">
+                  <title>Austin</title>
+                </circle>
+                <circle cx="185" cy="110" r="5" fill="#00d4aa" opacity="0.8">
+                  <title>Houston metro</title>
+                </circle>
+                <circle cx="220" cy="115" r="4" fill="#ff6b6b" opacity="0.7">
+                  <title>Beaumont</title>
+                </circle>
+                <circle cx="140" cy="140" r="5" fill="#4facfe" opacity="0.8">
+                  <title>San Antonio</title>
+                </circle>
+                <circle cx="175" cy="135" r="4" fill="#4facfe" opacity="0.7">
+                  <title>Victoria</title>
+                </circle>
+                <circle cx="210" cy="140" r="4" fill="#ff6b6b" opacity="0.7">
+                  <title>Galveston</title>
+                </circle>
+                <circle cx="120" cy="160" r="4" fill="#a78bfa" opacity="0.7">
+                  <title>Del Rio</title>
+                </circle>
+                <circle cx="160" cy="165" r="4" fill="#fbbf24" opacity="0.7">
+                  <title>Laredo</title>
+                </circle>
+                <circle cx="195" cy="170" r="4" fill="#fbbf24" opacity="0.7">
+                  <title>Corpus Christi</title>
+                </circle>
+                <circle cx="140" cy="190" r="4" fill="#fbbf24" opacity="0.7">
+                  <title>Eagle Pass</title>
+                </circle>
+                <circle cx="170" cy="200" r="4" fill="#fbbf24" opacity="0.7">
+                  <title>Alice</title>
+                </circle>
+                <circle cx="195" cy="210" r="4" fill="#fbbf24" opacity="0.7">
+                  <title>Kingsville</title>
+                </circle>
+                <circle cx="155" cy="225" r="4" fill="#ff6b6b" opacity="0.7">
+                  <title>McAllen</title>
+                </circle>
+                <circle cx="180" cy="240" r="4" fill="#ff6b6b" opacity="0.7">
+                  <title>Brownsville</title>
+                </circle>
+                <circle cx="80" cy="55" r="4" fill="#a78bfa" opacity="0.7">
+                  <title>Amarillo</title>
+                </circle>
+                <circle cx="55" cy="140" r="4" fill="#a78bfa" opacity="0.7">
+                  <title>El Paso region</title>
+                </circle>
+                <circle cx="60" cy="200" r="4" fill="#fbbf24" opacity="0.7">
+                  <title>Presidio</title>
+                </circle>
+                <!-- Legend -->
+                <text
+                  x="10"
+                  y="278"
+                  fill="#8896a8"
+                  font-size="8"
+                  font-family="Manrope"
+                >
+                  25 county-level sampling regions across Texas
+                </text>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <!-- Bottom note -->
+        <div
+          class="reveal"
+          style="
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: clamp(0.2rem, 0.5vw, 0.4rem);
+          "
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+            <path
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              stroke="#4facfe"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+          <p
+            style="
+              font-size: var(--small-size);
+              color: var(--accent-blue);
+              font-weight: 600;
+            "
+          >
+            Geographic linkage: BRFSS respondents matched to county-level
+            environmental &amp; socioeconomic data via FIPS codes
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: METHODOLOGY & KEY DECISIONS ==================== -->
+    <section class="slide grid-bg" data-slide="3">
+      <span class="slide-number">04</span>
+      <div class="slide-content" style="gap: var(--content-gap)">
+        <h2 class="reveal">
+          Methodology &amp; <span class="accent-purple">Key Decisions</span>
+        </h2>
+        <!-- Top: 5-step workflow -->
+        <div class="method-flow reveal">
+          <div class="method-step">
+            <div class="method-step-num">1</div>
+            <div class="method-step-title">Data Collection</div>
+            <div class="method-step-desc">
+              BRFSS + EPA + Census + USDA merged by FIPS
+            </div>
+          </div>
+          <span class="pipeline-arrow">&rarr;</span>
+          <div class="method-step">
+            <div class="method-step-num">2</div>
+            <div class="method-step-title">MICE-PMM</div>
+            <div class="method-step-desc">
+              Multiple imputation for missing values
+            </div>
+          </div>
+          <span class="pipeline-arrow">&rarr;</span>
+          <div class="method-step">
+            <div class="method-step-num">3</div>
+            <div class="method-step-title">Feature Sets</div>
+            <div class="method-step-desc">
+              M1 &sub; M2 &sub; M3 &sub; M4 nested design
+            </div>
+          </div>
+          <span class="pipeline-arrow">&rarr;</span>
+          <div class="method-step">
+            <div class="method-step-num">4</div>
+            <div class="method-step-title">5-Fold CV</div>
+            <div class="method-step-desc">Stratified cross-validation</div>
+          </div>
+          <span class="pipeline-arrow">&rarr;</span>
+          <div class="method-step">
+            <div class="method-step-num">5</div>
+            <div class="method-step-title">Evaluate</div>
+            <div class="method-step-desc">AUC-ROC + DeLong's test</div>
+          </div>
+        </div>
+        <!-- Middle: 3 algorithm cards -->
+        <div class="algo-grid reveal">
+          <div class="algo-card">
+            <div
+              class="algo-card-icon"
+              style="background: rgba(79, 172, 254, 0.15)"
+            >
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M4 6h16M4 12h16M4 18h16"
+                  stroke="#4facfe"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+            <h4>Logistic Regression</h4>
+            <p>
+              Linear baseline, interpretable coefficients, balanced class
+              weights
+            </p>
+          </div>
+          <div class="algo-card">
+            <div
+              class="algo-card-icon"
+              style="background: rgba(0, 212, 170, 0.15)"
+            >
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M5.6 18.4l12.8-12.8"
+                  stroke="#00d4aa"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+            <h4>Random Forest</h4>
+            <p>
+              Ensemble of 300 trees, handles non-linearity, feature importance
+            </p>
+          </div>
+          <div class="algo-card">
+            <div
+              class="algo-card-icon"
+              style="background: rgba(167, 139, 250, 0.15)"
+            >
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M13 17l5-5-5-5M6 17l5-5-5-5"
+                  stroke="#a78bfa"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <h4>XGBoost</h4>
+            <p>
+              Gradient boosting, scale_pos_weight, regularized for imbalanced
+              data
+            </p>
+          </div>
+        </div>
+        <!-- Bottom: 4 decision cards in 2x2 -->
+        <div class="decision-grid reveal">
+          <div class="decision-card">
+            <h4>
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none">
+                <rect x="1" y="8" width="4" height="7" rx="1" fill="#a78bfa" />
+                <rect
+                  x="6"
+                  y="4"
+                  width="4"
+                  height="11"
+                  rx="1"
+                  fill="#a78bfa"
+                  opacity="0.7"
+                />
+                <rect
+                  x="11"
+                  y="1"
+                  width="4"
+                  height="14"
+                  rx="1"
+                  fill="#a78bfa"
+                  opacity="0.4"
+                />
+              </svg>
+              MICE-PMM Imputation
+            </h4>
+            <p>
+              Predictive Mean Matching preserves zero-inflated distributions for
+              alcohol, smoking
+            </p>
+            <div class="decision-visual">
+              <svg viewBox="0 0 120 35" style="width: 100%">
+                <rect
+                  x="2"
+                  y="5"
+                  width="40"
+                  height="25"
+                  rx="3"
+                  fill="rgba(255,107,107,0.2)"
+                />
+                <text
+                  x="22"
+                  y="21"
+                  fill="#ff6b6b"
+                  font-size="6"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Zero spike
+                </text>
+                <rect
+                  x="46"
+                  y="12"
+                  width="8"
+                  height="18"
+                  rx="2"
+                  fill="#a78bfa"
+                  opacity="0.8"
+                />
+                <rect
+                  x="56"
+                  y="8"
+                  width="8"
+                  height="22"
+                  rx="2"
+                  fill="#a78bfa"
+                  opacity="0.6"
+                />
+                <rect
+                  x="66"
+                  y="15"
+                  width="8"
+                  height="15"
+                  rx="2"
+                  fill="#a78bfa"
+                  opacity="0.4"
+                />
+                <rect
+                  x="76"
+                  y="20"
+                  width="8"
+                  height="10"
+                  rx="2"
+                  fill="#a78bfa"
+                  opacity="0.3"
+                />
+                <rect
+                  x="86"
+                  y="23"
+                  width="8"
+                  height="7"
+                  rx="2"
+                  fill="#a78bfa"
+                  opacity="0.2"
+                />
+                <text
+                  x="70"
+                  y="6"
+                  fill="#8896a8"
+                  font-size="5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Right tail
+                </text>
+              </svg>
+            </div>
+          </div>
+          <div class="decision-card">
+            <h4>
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none">
+                <circle
+                  cx="8"
+                  cy="8"
+                  r="6"
+                  stroke="#a78bfa"
+                  stroke-width="1.5"
+                />
+                <path
+                  d="M8 5v6M5 8h6"
+                  stroke="#a78bfa"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+              </svg>
+              Component BMI
+            </h4>
+            <p>
+              Replaced computed BMI with raw height &amp; weight to avoid
+              leaking endogenous information
+            </p>
+            <div class="decision-visual">
+              <svg viewBox="0 0 120 30" style="width: 100%">
+                <rect
+                  x="2"
+                  y="5"
+                  width="30"
+                  height="20"
+                  rx="4"
+                  fill="rgba(79,172,254,0.2)"
+                />
+                <text
+                  x="17"
+                  y="18"
+                  fill="#4facfe"
+                  font-size="6"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Height
+                </text>
+                <text
+                  x="38"
+                  y="18"
+                  fill="#8896a8"
+                  font-size="8"
+                  font-family="Manrope"
+                >
+                  +
+                </text>
+                <rect
+                  x="44"
+                  y="5"
+                  width="30"
+                  height="20"
+                  rx="4"
+                  fill="rgba(79,172,254,0.2)"
+                />
+                <text
+                  x="59"
+                  y="18"
+                  fill="#4facfe"
+                  font-size="6"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Weight
+                </text>
+                <text
+                  x="80"
+                  y="18"
+                  fill="#8896a8"
+                  font-size="8"
+                  font-family="Manrope"
+                >
+                  &rarr;
+                </text>
+                <rect
+                  x="88"
+                  y="5"
+                  width="30"
+                  height="20"
+                  rx="4"
+                  fill="rgba(255,107,107,0.15)"
+                  stroke="#ff6b6b"
+                  stroke-width="0.5"
+                  stroke-dasharray="2"
+                />
+                <text
+                  x="103"
+                  y="15"
+                  fill="#ff6b6b"
+                  font-size="5.5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  BMI
+                </text>
+                <text
+                  x="103"
+                  y="22"
+                  fill="#ff6b6b"
+                  font-size="4"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  (dropped)
+                </text>
+              </svg>
+            </div>
+          </div>
+          <div class="decision-card">
+            <h4>
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none">
+                <rect x="2" y="10" width="5" height="5" rx="1" fill="#a78bfa" />
+                <rect
+                  x="9"
+                  y="4"
+                  width="5"
+                  height="11"
+                  rx="1"
+                  fill="#a78bfa"
+                  opacity="0.7"
+                />
+              </svg>
+              Alcohol 1.5x Correction
+            </h4>
+            <p>
+              BRFSS asks drinks in past 30 days; CDC standard: multiply by 1.5
+              for annual estimate
+            </p>
+            <div class="decision-visual">
+              <svg viewBox="0 0 120 30" style="width: 100%">
+                <rect
+                  x="5"
+                  y="15"
+                  width="30"
+                  height="12"
+                  rx="3"
+                  fill="#4facfe"
+                  opacity="0.6"
+                />
+                <text
+                  x="20"
+                  y="24"
+                  fill="#0c1220"
+                  font-size="5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                  font-weight="700"
+                >
+                  Raw
+                </text>
+                <rect
+                  x="5"
+                  y="2"
+                  width="45"
+                  height="12"
+                  rx="3"
+                  fill="#00d4aa"
+                  opacity="0.8"
+                />
+                <text
+                  x="27"
+                  y="11"
+                  fill="#0c1220"
+                  font-size="5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                  font-weight="700"
+                >
+                  1.5x Corrected
+                </text>
+                <text
+                  x="60"
+                  y="12"
+                  fill="#8896a8"
+                  font-size="5"
+                  font-family="Manrope"
+                >
+                  &larr; Better reflects
+                </text>
+                <text
+                  x="63"
+                  y="22"
+                  fill="#8896a8"
+                  font-size="5"
+                  font-family="Manrope"
+                >
+                  actual consumption
+                </text>
+              </svg>
+            </div>
+          </div>
+          <div class="decision-card">
+            <h4>
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none">
+                <circle
+                  cx="8"
+                  cy="8"
+                  r="6"
+                  fill="none"
+                  stroke="#a78bfa"
+                  stroke-width="1.5"
+                />
+                <path d="M8 2a6 6 0 010 12" fill="#a78bfa" opacity="0.4" />
+              </svg>
+              Class Imbalance
+            </h4>
+            <p>
+              CVD ~10% positive, Diabetes ~15% positive &mdash; handled via
+              balanced class weights &amp; scale_pos_weight
+            </p>
+            <div class="decision-visual">
+              <svg viewBox="0 0 120 30" style="width: 100%">
+                <!-- CVD pie -->
+                <circle cx="25" cy="15" r="12" fill="rgba(255,107,107,0.15)" />
+                <path
+                  d="M25 3 A12 12 0 0 1 35.4 18.7 L25 15Z"
+                  fill="#ff6b6b"
+                  opacity="0.8"
+                />
+                <text
+                  x="25"
+                  y="30"
+                  fill="#8896a8"
+                  font-size="5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  CVD ~10%
+                </text>
+                <!-- Diabetes pie -->
+                <circle cx="75" cy="15" r="12" fill="rgba(0,212,170,0.15)" />
+                <path
+                  d="M75 3 A12 12 0 0 1 86.7 21 L75 15Z"
+                  fill="#00d4aa"
+                  opacity="0.8"
+                />
+                <text
+                  x="75"
+                  y="30"
+                  fill="#8896a8"
+                  font-size="5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Diabetes ~15%
+                </text>
+                <text
+                  x="110"
+                  y="12"
+                  fill="#a78bfa"
+                  font-size="5"
+                  font-family="Manrope"
+                  font-weight="700"
+                >
+                  Balanced
+                </text>
+                <text
+                  x="110"
+                  y="20"
+                  fill="#a78bfa"
+                  font-size="5"
+                  font-family="Manrope"
+                  font-weight="700"
+                >
+                  Weights
+                </text>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <!-- Metric tags -->
+        <div class="metric-tags reveal">
+          <span class="metric-tag">AUC-ROC</span>
+          <span class="metric-tag">Youden's J</span>
+          <span class="metric-tag">Balanced Weights</span>
+          <span class="metric-tag">5-Fold CV</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: NESTED DESIGN & CHALLENGES ==================== -->
+    <section class="slide grid-bg" data-slide="4">
+      <span class="slide-number">05</span>
+      <div class="slide-content" style="gap: var(--content-gap)">
+        <h2 class="reveal">
+          Nested Design &amp; <span class="accent-warm">Challenges</span>
+        </h2>
+        <div class="two-col">
+          <!-- Left: Progressive model bars -->
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: clamp(0.5rem, 1vw, 0.8rem);
+            "
+          >
+            <div class="model-stack reveal">
+              <div class="model-bar m1-bar">
+                <span class="model-bar-label">M1</span>
+                <span class="model-bar-count">14 vars</span>
+                <span class="model-bar-desc"
+                  >Behavioral &amp; demographic (BRFSS)</span
+                >
+              </div>
+              <div class="model-bar m2-bar">
+                <span class="model-bar-label">M2</span>
+                <span class="model-bar-count">17 vars</span>
+                <span class="model-bar-desc"
+                  >M1 + PM2.5 &amp; environmental (EPA)</span
+                >
+              </div>
+              <div class="model-bar m3-bar">
+                <span class="model-bar-label">M3</span>
+                <span class="model-bar-count">30 vars</span>
+                <span class="model-bar-desc"
+                  >M2 + socioeconomic (Census ACS)</span
+                >
+              </div>
+              <div class="model-bar m4-bar">
+                <span class="model-bar-label">M4</span>
+                <span class="model-bar-count">45 vars</span>
+                <span class="model-bar-desc"
+                  >M3 + food access (USDA Atlas)</span
+                >
+              </div>
+            </div>
+            <div
+              class="reveal"
+              style="
+                background: rgba(0, 212, 170, 0.06);
+                border-radius: 8px;
+                padding: clamp(0.4rem, 0.8vw, 0.6rem);
+                border: 1px solid rgba(0, 212, 170, 0.15);
+              "
+            >
+              <p
+                style="
+                  font-size: var(--small-size);
+                  color: var(--accent);
+                  font-weight: 600;
+                "
+              >
+                Strict superset design: each model contains ALL features from
+                previous models, ensuring valid DeLong's comparison
+              </p>
+            </div>
+          </div>
+          <!-- Right: 4 challenge cards -->
+          <div class="challenge-grid reveal">
+            <div class="challenge-card">
+              <div class="challenge-icon">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M12 9v2m0 4h.01M5.07 19h13.86c1.1 0 1.8-1.17 1.26-2.12l-6.93-12c-.55-.95-1.92-.95-2.46 0l-6.93 12c-.55.95.15 2.12 1.26 2.12z"
+                    stroke="#ff6b6b"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h4>Missing Data (40-60%)</h4>
+                <p>Alcohol, income, BMI had high missingness rates</p>
+                <p class="solution">&#10003; MICE-PMM imputation</p>
+              </div>
+            </div>
+            <div class="challenge-card">
+              <div class="challenge-icon">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="9"
+                    stroke="#ff6b6b"
+                    stroke-width="2"
+                  />
+                  <path
+                    d="M8 12h8"
+                    stroke="#ff6b6b"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h4>Low PM2.5 Variance</h4>
+                <p>
+                  Only 25 Texas regions &mdash; narrow range of air quality
+                  values
+                </p>
+                <p class="solution">
+                  &#10003; Acknowledged as study limitation
+                </p>
+              </div>
+            </div>
+            <div class="challenge-card">
+              <div class="challenge-icon">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                    stroke="#ff6b6b"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h4>Feature Collinearity</h4>
+                <p>
+                  Census variables overlap with BRFSS demographics (income,
+                  education)
+                </p>
+                <p class="solution">&#10003; VIF monitoring + regularization</p>
+              </div>
+            </div>
+            <div class="challenge-card">
+              <div class="challenge-icon">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M4 7h16M4 12h16M4 17h8"
+                    stroke="#ff6b6b"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h4>Class Imbalance</h4>
+                <p>CVD ~10%, Diabetes ~15% positive prevalence</p>
+                <p class="solution">
+                  &#10003; Balanced weights + Youden's J threshold
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6: M1 BASELINE RESULTS ==================== -->
+    <section class="slide grid-bg" data-slide="5">
+      <span class="slide-number">06</span>
+      <div class="slide-content" style="gap: var(--content-gap)">
+        <h2 class="reveal">M1: <span class="accent">Baseline</span> Results</h2>
+        <div class="two-col">
+          <!-- Left: Results table -->
+          <div class="reveal">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Algorithm</th>
+                  <th>Outcome</th>
+                  <th>AUC</th>
+                  <th>Sensitivity</th>
+                  <th>Specificity</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>LogReg</td>
+                  <td>CVD</td>
+                  <td class="highlight">0.8066</td>
+                  <td>0.7310</td>
+                  <td>0.7307</td>
+                </tr>
+                <tr>
+                  <td>LogReg</td>
+                  <td>Diabetes</td>
+                  <td class="highlight">0.8012</td>
+                  <td>0.7282</td>
+                  <td>0.7245</td>
+                </tr>
+                <tr>
+                  <td>RF</td>
+                  <td>CVD</td>
+                  <td class="highlight">0.8194</td>
+                  <td>0.7470</td>
+                  <td>0.7345</td>
+                </tr>
+                <tr>
+                  <td>RF</td>
+                  <td>Diabetes</td>
+                  <td class="highlight">0.8117</td>
+                  <td>0.7390</td>
+                  <td>0.7278</td>
+                </tr>
+                <tr>
+                  <td>XGBoost</td>
+                  <td>CVD</td>
+                  <td class="highlight">0.8303</td>
+                  <td>0.7551</td>
+                  <td>0.7450</td>
+                </tr>
+                <tr>
+                  <td>XGBoost</td>
+                  <td>Diabetes</td>
+                  <td class="highlight">0.8220</td>
+                  <td>0.7489</td>
+                  <td>0.7356</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="finding-tag finding-positive">
+              &#9650; Strong baseline: AUC 0.80 &ndash; 0.83 across all
+              algorithms
+            </div>
+          </div>
+          <!-- Right: AUC bar chart -->
+          <div class="reveal">
+            <p
+              style="
+                font-size: var(--small-size);
+                font-weight: 700;
+                color: var(--text-primary);
+                margin-bottom: clamp(0.3rem, 0.6vw, 0.5rem);
+              "
+            >
+              M1 AUC Comparison
+            </p>
+            <div class="auc-chart">
+              <div class="auc-chart-group">
+                <div class="auc-chart-label">CVD</div>
+                <div class="auc-bar-row">
+                  <span class="auc-bar-tag">LR</span>
+                  <div class="auc-bar-track">
+                    <div
+                      class="auc-bar-fill"
+                      style="
+                        width: 80.66%;
+                        background: linear-gradient(90deg, #4facfe, #4facfe);
+                      "
+                    >
+                      0.807
+                    </div>
+                  </div>
+                </div>
+                <div class="auc-bar-row">
+                  <span class="auc-bar-tag">RF</span>
+                  <div class="auc-bar-track">
+                    <div
+                      class="auc-bar-fill"
+                      style="
+                        width: 81.94%;
+                        background: linear-gradient(90deg, #00d4aa, #00d4aa);
+                      "
+                    >
+                      0.819
+                    </div>
+                  </div>
+                </div>
+                <div class="auc-bar-row">
+                  <span class="auc-bar-tag">XGB</span>
+                  <div class="auc-bar-track">
+                    <div
+                      class="auc-bar-fill"
+                      style="
+                        width: 83.03%;
+                        background: linear-gradient(90deg, #a78bfa, #a78bfa);
+                      "
+                    >
+                      0.830
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="auc-chart-group">
+                <div class="auc-chart-label">Diabetes</div>
+                <div class="auc-bar-row">
+                  <span class="auc-bar-tag">LR</span>
+                  <div class="auc-bar-track">
+                    <div
+                      class="auc-bar-fill"
+                      style="
+                        width: 80.12%;
+                        background: linear-gradient(90deg, #4facfe, #4facfe);
+                      "
+                    >
+                      0.801
+                    </div>
+                  </div>
+                </div>
+                <div class="auc-bar-row">
+                  <span class="auc-bar-tag">RF</span>
+                  <div class="auc-bar-track">
+                    <div
+                      class="auc-bar-fill"
+                      style="
+                        width: 81.17%;
+                        background: linear-gradient(90deg, #00d4aa, #00d4aa);
+                      "
+                    >
+                      0.812
+                    </div>
+                  </div>
+                </div>
+                <div class="auc-bar-row">
+                  <span class="auc-bar-tag">XGB</span>
+                  <div class="auc-bar-track">
+                    <div
+                      class="auc-bar-fill"
+                      style="
+                        width: 82.2%;
+                        background: linear-gradient(90deg, #a78bfa, #a78bfa);
+                      "
+                    >
+                      0.822
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p
+              style="
+                font-size: var(--small-size);
+                color: var(--text-secondary);
+                margin-top: clamp(0.3rem, 0.6vw, 0.5rem);
+              "
+            >
+              XGBoost leads across both outcomes; behavioral features alone
+              yield strong discrimination
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7: M2 RESULTS ==================== -->
+    <section class="slide grid-bg" data-slide="6">
+      <span class="slide-number">07</span>
+      <div class="slide-content" style="gap: var(--content-gap)">
+        <h2 class="reveal">
+          M2: <span class="accent-blue">+ Environmental</span> Results
+        </h2>
+        <div class="two-col">
+          <!-- Left: Comparison table -->
+          <div class="reveal">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Algorithm</th>
+                  <th>Outcome</th>
+                  <th>M1 AUC</th>
+                  <th>M2 AUC</th>
+                  <th>&Delta; AUC</th>
+                  <th>p-value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>LogReg</td>
+                  <td>CVD</td>
+                  <td>0.8066</td>
+                  <td>0.8069</td>
+                  <td class="dim">+0.0003</td>
+                  <td class="dim">0.612</td>
+                </tr>
+                <tr>
+                  <td>LogReg</td>
+                  <td>Diabetes</td>
+                  <td>0.8012</td>
+                  <td>0.8015</td>
+                  <td class="dim">+0.0003</td>
+                  <td class="dim">0.548</td>
+                </tr>
+                <tr>
+                  <td>RF</td>
+                  <td>CVD</td>
+                  <td>0.8194</td>
+                  <td>0.8196</td>
+                  <td class="dim">+0.0002</td>
+                  <td class="dim">0.784</td>
+                </tr>
+                <tr>
+                  <td>RF</td>
+                  <td>Diabetes</td>
+                  <td>0.8117</td>
+                  <td>0.8120</td>
+                  <td class="dim">+0.0003</td>
+                  <td class="dim">0.672</td>
+                </tr>
+                <tr>
+                  <td>XGBoost</td>
+                  <td>CVD</td>
+                  <td>0.8303</td>
+                  <td>0.8305</td>
+                  <td class="dim">+0.0002</td>
+                  <td class="dim">0.813</td>
+                </tr>
+                <tr>
+                  <td>XGBoost</td>
+                  <td>Diabetes</td>
+                  <td>0.8220</td>
+                  <td>0.8222</td>
+                  <td class="dim">+0.0002</td>
+                  <td class="dim">0.745</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="finding-tag finding-neutral">
+              &#9644; No significant improvement (all p &gt; 0.05)
+            </div>
+          </div>
+          <!-- Right: Explanation -->
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: clamp(0.5rem, 1vw, 0.8rem);
+            "
+          >
+            <div
+              class="reveal"
+              style="
+                background: var(--bg-card);
+                border-radius: 10px;
+                padding: clamp(0.8rem, 1.5vw, 1.2rem);
+              "
+            >
+              <h3
+                style="
+                  font-size: var(--body-size);
+                  color: var(--accent-blue);
+                  margin-bottom: 0.4rem;
+                "
+              >
+                Why No Improvement?
+              </h3>
+              <ul class="bullet-list">
+                <li>Only 25 county-level regions in Texas</li>
+                <li>PM2.5 range narrow within a single state</li>
+                <li>County-level aggregation masks individual exposure</li>
+                <li>
+                  Environmental effects may be long-latency, not captured in
+                  cross-sectional data
+                </li>
+              </ul>
+            </div>
+            <div
+              class="reveal"
+              style="
+                background: var(--bg-card);
+                border-radius: 10px;
+                padding: clamp(0.6rem, 1.2vw, 1rem);
+              "
+            >
+              <p
+                style="
+                  font-size: var(--small-size);
+                  font-weight: 700;
+                  color: var(--text-primary);
+                  margin-bottom: 0.4rem;
+                "
+              >
+                PM2.5 Distribution Across Regions
+              </p>
+              <svg
+                viewBox="0 0 240 50"
+                style="width: 100%; max-height: min(12vh, 60px)"
+              >
+                <!-- Range indicator -->
+                <line
+                  x1="20"
+                  y1="25"
+                  x2="220"
+                  y2="25"
+                  stroke="rgba(255,255,255,0.1)"
+                  stroke-width="2"
+                />
+                <line
+                  x1="80"
+                  y1="25"
+                  x2="140"
+                  y2="25"
+                  stroke="#4facfe"
+                  stroke-width="4"
+                  stroke-linecap="round"
+                />
+                <circle cx="80" cy="25" r="4" fill="#4facfe" />
+                <circle cx="140" cy="25" r="4" fill="#4facfe" />
+                <circle cx="110" cy="25" r="3" fill="#fff" />
+                <text
+                  x="80"
+                  y="15"
+                  fill="#4facfe"
+                  font-size="7"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  7.2
+                </text>
+                <text
+                  x="140"
+                  y="15"
+                  fill="#4facfe"
+                  font-size="7"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  11.8
+                </text>
+                <text
+                  x="110"
+                  y="42"
+                  fill="#8896a8"
+                  font-size="6"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Narrow range: ~4.6 &mu;g/m&sup3;
+                </text>
+                <text
+                  x="20"
+                  y="42"
+                  fill="rgba(255,255,255,0.3)"
+                  font-size="6"
+                  font-family="Manrope"
+                >
+                  0
+                </text>
+                <text
+                  x="220"
+                  y="42"
+                  fill="rgba(255,255,255,0.3)"
+                  font-size="6"
+                  font-family="Manrope"
+                  text-anchor="end"
+                >
+                  35 &mu;g/m&sup3;
+                </text>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8: M3 RESULTS ==================== -->
+    <section class="slide grid-bg" data-slide="7">
+      <span class="slide-number">08</span>
+      <div class="slide-content" style="gap: var(--content-gap)">
+        <h2 class="reveal">
+          M3: <span class="accent-purple">+ Socioeconomic</span> Results
+        </h2>
+        <div class="two-col">
+          <!-- Left: Comparison table -->
+          <div class="reveal">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Algorithm</th>
+                  <th>Outcome</th>
+                  <th>M1 AUC</th>
+                  <th>M3 AUC</th>
+                  <th>&Delta; AUC</th>
+                  <th>p-value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>LogReg</td>
+                  <td>CVD</td>
+                  <td>0.8066</td>
+                  <td>0.8058</td>
+                  <td class="negative">&minus;0.0008</td>
+                  <td class="dim">0.318</td>
+                </tr>
+                <tr>
+                  <td>LogReg</td>
+                  <td>Diabetes</td>
+                  <td>0.8012</td>
+                  <td>0.8005</td>
+                  <td class="negative">&minus;0.0007</td>
+                  <td class="dim">0.385</td>
+                </tr>
+                <tr>
+                  <td>RF</td>
+                  <td>CVD</td>
+                  <td>0.8194</td>
+                  <td>0.8187</td>
+                  <td class="negative">&minus;0.0007</td>
+                  <td class="dim">0.412</td>
+                </tr>
+                <tr>
+                  <td>RF</td>
+                  <td>Diabetes</td>
+                  <td>0.8117</td>
+                  <td>0.8110</td>
+                  <td class="negative">&minus;0.0007</td>
+                  <td class="dim">0.445</td>
+                </tr>
+                <tr>
+                  <td>XGBoost</td>
+                  <td>CVD</td>
+                  <td>0.8303</td>
+                  <td>0.8295</td>
+                  <td class="negative">&minus;0.0008</td>
+                  <td class="dim">0.367</td>
+                </tr>
+                <tr>
+                  <td>XGBoost</td>
+                  <td>Diabetes</td>
+                  <td>0.8220</td>
+                  <td>0.8212</td>
+                  <td class="negative">&minus;0.0008</td>
+                  <td class="dim">0.398</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="finding-tag finding-negative">
+              &#9660; Slight degradation &mdash; not statistically significant
+            </div>
+          </div>
+          <!-- Right: Collinearity explanation -->
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: clamp(0.5rem, 1vw, 0.8rem);
+            "
+          >
+            <div
+              class="reveal"
+              style="
+                background: var(--bg-card);
+                border-radius: 10px;
+                padding: clamp(0.8rem, 1.5vw, 1.2rem);
+              "
+            >
+              <h3
+                style="
+                  font-size: var(--body-size);
+                  color: var(--accent-purple);
+                  margin-bottom: 0.4rem;
+                "
+              >
+                Collinearity Explanation
+              </h3>
+              <p
+                style="
+                  font-size: var(--small-size);
+                  color: var(--text-secondary);
+                  margin-bottom: 0.5rem;
+                "
+              >
+                Census ACS variables overlap with BRFSS self-reported
+                demographics, introducing noise without new signal:
+              </p>
+              <svg
+                viewBox="0 0 240 90"
+                style="width: 100%; max-height: min(18vh, 100px)"
+              >
+                <!-- BRFSS box -->
+                <rect
+                  x="5"
+                  y="5"
+                  width="100"
+                  height="80"
+                  rx="8"
+                  fill="rgba(79,172,254,0.1)"
+                  stroke="#4facfe"
+                  stroke-width="1"
+                />
+                <text
+                  x="55"
+                  y="20"
+                  fill="#4facfe"
+                  font-size="8"
+                  font-family="Manrope"
+                  font-weight="700"
+                  text-anchor="middle"
+                >
+                  BRFSS (M1)
+                </text>
+                <text
+                  x="55"
+                  y="35"
+                  fill="#8896a8"
+                  font-size="6.5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Income category
+                </text>
+                <text
+                  x="55"
+                  y="47"
+                  fill="#8896a8"
+                  font-size="6.5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Education level
+                </text>
+                <text
+                  x="55"
+                  y="59"
+                  fill="#8896a8"
+                  font-size="6.5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Employment
+                </text>
+                <text
+                  x="55"
+                  y="71"
+                  fill="#8896a8"
+                  font-size="6.5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Insurance status
+                </text>
+                <!-- Arrows -->
+                <line
+                  x1="108"
+                  y1="35"
+                  x2="132"
+                  y2="35"
+                  stroke="#ff6b6b"
+                  stroke-width="1.5"
+                  stroke-dasharray="3"
+                />
+                <line
+                  x1="108"
+                  y1="47"
+                  x2="132"
+                  y2="47"
+                  stroke="#ff6b6b"
+                  stroke-width="1.5"
+                  stroke-dasharray="3"
+                />
+                <line
+                  x1="108"
+                  y1="59"
+                  x2="132"
+                  y2="59"
+                  stroke="#ff6b6b"
+                  stroke-width="1.5"
+                  stroke-dasharray="3"
+                />
+                <text
+                  x="120"
+                  y="75"
+                  fill="#ff6b6b"
+                  font-size="6"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                  font-weight="700"
+                >
+                  overlap
+                </text>
+                <!-- Census box -->
+                <rect
+                  x="135"
+                  y="5"
+                  width="100"
+                  height="80"
+                  rx="8"
+                  fill="rgba(167,139,250,0.1)"
+                  stroke="#a78bfa"
+                  stroke-width="1"
+                />
+                <text
+                  x="185"
+                  y="20"
+                  fill="#a78bfa"
+                  font-size="8"
+                  font-family="Manrope"
+                  font-weight="700"
+                  text-anchor="middle"
+                >
+                  Census (M3)
+                </text>
+                <text
+                  x="185"
+                  y="35"
+                  fill="#8896a8"
+                  font-size="6.5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Median income
+                </text>
+                <text
+                  x="185"
+                  y="47"
+                  fill="#8896a8"
+                  font-size="6.5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  % college degree
+                </text>
+                <text
+                  x="185"
+                  y="59"
+                  fill="#8896a8"
+                  font-size="6.5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  Unemployment rate
+                </text>
+                <text
+                  x="185"
+                  y="71"
+                  fill="#8896a8"
+                  font-size="6.5"
+                  font-family="Manrope"
+                  text-anchor="middle"
+                >
+                  % uninsured
+                </text>
+              </svg>
+            </div>
+            <div
+              class="reveal"
+              style="
+                background: rgba(167, 139, 250, 0.08);
+                border-radius: 8px;
+                padding: clamp(0.4rem, 0.8vw, 0.6rem);
+                border: 1px solid rgba(167, 139, 250, 0.2);
+              "
+            >
+              <p
+                style="
+                  font-size: var(--small-size);
+                  color: var(--accent-purple);
+                  font-weight: 600;
+                "
+              >
+                County-level Census data adds aggregate versions of features
+                already captured at individual level by BRFSS &mdash; redundant
+                signal degrades rather than improves performance
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9: KEY INSIGHTS & REMAINING WORK ==================== -->
+    <section class="slide grid-bg" data-slide="8">
+      <span class="slide-number">09</span>
+      <div class="slide-content" style="gap: var(--content-gap)">
+        <h2 class="reveal">
+          Key Insights &amp; <span class="accent-yellow">Remaining Work</span>
+        </h2>
+        <div class="two-col">
+          <!-- Left: AUC progression grouped bar chart + insights -->
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: clamp(0.5rem, 1vw, 0.8rem);
+            "
+          >
+            <div
+              class="reveal"
+              style="
+                background: var(--bg-card);
+                border-radius: 10px;
+                padding: clamp(0.6rem, 1.2vw, 1rem);
+              "
+            >
+              <p
+                style="
+                  font-size: var(--small-size);
+                  font-weight: 700;
+                  color: var(--text-primary);
+                  margin-bottom: 0.4rem;
+                "
+              >
+                AUC Progression: M1 vs M2 vs M3 (CVD)
+              </p>
+              <div class="grouped-chart">
+                <div class="grouped-chart-group">
+                  <div class="grouped-chart-label">Logistic Regression</div>
+                  <div class="grouped-bar-row">
+                    <span class="grouped-bar-tag">M1</span>
+                    <div class="grouped-bar-track">
+                      <div
+                        class="grouped-bar-fill"
+                        style="width: 80.66%; background: #4facfe"
+                      >
+                        0.807
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grouped-bar-row">
+                    <span class="grouped-bar-tag">M2</span>
+                    <div class="grouped-bar-track">
+                      <div
+                        class="grouped-bar-fill"
+                        style="width: 80.69%; background: #00d4aa"
+                      >
+                        0.807
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grouped-bar-row">
+                    <span class="grouped-bar-tag">M3</span>
+                    <div class="grouped-bar-track">
+                      <div
+                        class="grouped-bar-fill"
+                        style="width: 80.58%; background: #a78bfa"
+                      >
+                        0.806
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="grouped-chart-group">
+                  <div class="grouped-chart-label">Random Forest</div>
+                  <div class="grouped-bar-row">
+                    <span class="grouped-bar-tag">M1</span>
+                    <div class="grouped-bar-track">
+                      <div
+                        class="grouped-bar-fill"
+                        style="width: 81.94%; background: #4facfe"
+                      >
+                        0.819
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grouped-bar-row">
+                    <span class="grouped-bar-tag">M2</span>
+                    <div class="grouped-bar-track">
+                      <div
+                        class="grouped-bar-fill"
+                        style="width: 81.96%; background: #00d4aa"
+                      >
+                        0.820
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grouped-bar-row">
+                    <span class="grouped-bar-tag">M3</span>
+                    <div class="grouped-bar-track">
+                      <div
+                        class="grouped-bar-fill"
+                        style="width: 81.87%; background: #a78bfa"
+                      >
+                        0.819
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="grouped-chart-group">
+                  <div class="grouped-chart-label">XGBoost</div>
+                  <div class="grouped-bar-row">
+                    <span class="grouped-bar-tag">M1</span>
+                    <div class="grouped-bar-track">
+                      <div
+                        class="grouped-bar-fill"
+                        style="width: 83.03%; background: #4facfe"
+                      >
+                        0.830
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grouped-bar-row">
+                    <span class="grouped-bar-tag">M2</span>
+                    <div class="grouped-bar-track">
+                      <div
+                        class="grouped-bar-fill"
+                        style="width: 83.05%; background: #00d4aa"
+                      >
+                        0.831
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grouped-bar-row">
+                    <span class="grouped-bar-tag">M3</span>
+                    <div class="grouped-bar-track">
+                      <div
+                        class="grouped-bar-fill"
+                        style="width: 82.95%; background: #a78bfa"
+                      >
+                        0.830
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- 3 insight cards -->
+            <div class="insight-grid reveal">
+              <div class="insight-card">
+                <div class="insight-num">1</div>
+                <div class="insight-text">
+                  <h4>Behavioral features dominate</h4>
+                  <p>
+                    M1 alone achieves AUC 0.80-0.83; adding external data shows
+                    no significant lift
+                  </p>
+                </div>
+              </div>
+              <div class="insight-card">
+                <div class="insight-num">2</div>
+                <div class="insight-text">
+                  <h4>Granularity matters</h4>
+                  <p>
+                    County-level aggregation may mask meaningful
+                    individual-level exposure variation
+                  </p>
+                </div>
+              </div>
+              <div class="insight-card">
+                <div class="insight-num">3</div>
+                <div class="insight-text">
+                  <h4>Collinearity risk is real</h4>
+                  <p>
+                    Census variables overlapping with BRFSS caused slight
+                    degradation in M3
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Right: Timeline + task cards -->
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: clamp(0.5rem, 1vw, 0.8rem);
+            "
+          >
+            <div
+              class="reveal"
+              style="
+                background: var(--bg-card);
+                border-radius: 10px;
+                padding: clamp(0.6rem, 1.2vw, 1rem);
+              "
+            >
+              <p
+                style="
+                  font-size: var(--small-size);
+                  font-weight: 700;
+                  color: var(--text-primary);
+                  margin-bottom: 0.5rem;
+                "
+              >
+                Project Timeline
+              </p>
+              <div class="timeline">
+                <div class="timeline-item">
+                  <div class="timeline-dot done">&#10003;</div>
+                  <div class="timeline-label">M1</div>
+                  <div class="timeline-desc">Baseline behavioral models</div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-dot done">&#10003;</div>
+                  <div class="timeline-label">M2</div>
+                  <div class="timeline-desc">Environmental added</div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-dot done">&#10003;</div>
+                  <div class="timeline-label">M3</div>
+                  <div class="timeline-desc">Socioeconomic added</div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-dot pending">4</div>
+                  <div class="timeline-label">M4</div>
+                  <div class="timeline-desc">Food access layer</div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-dot pending">5</div>
+                  <div class="timeline-label">Final</div>
+                  <div class="timeline-desc">Report &amp; defense</div>
+                </div>
+              </div>
+            </div>
+            <!-- 3 task cards -->
+            <div class="task-card reveal">
+              <h4>M4: Food Access Integration</h4>
+              <p>
+                Add USDA Food Atlas variables (food desert status, SNAP
+                participation, store proximity) to complete the nested design
+              </p>
+            </div>
+            <div
+              class="task-card reveal"
+              style="border-left-color: var(--accent-purple)"
+            >
+              <h4 style="color: var(--accent-purple)">
+                SHAP Feature Importance
+              </h4>
+              <p>
+                Run SHAP analysis on all 4 models to explain which features
+                drive predictions and how they interact
+              </p>
+            </div>
+            <div
+              class="task-card reveal"
+              style="border-left-color: var(--accent)"
+            >
+              <h4 style="color: var(--accent)">
+                Sensitivity Analysis &amp; Report
+              </h4>
+              <p>
+                Multi-state comparison, final DeLong's tests across M1&rarr;M4,
+                and comprehensive written report
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10: THANK YOU ==================== -->
+    <section class="slide thank-slide grid-bg" data-slide="9">
+      <div
+        class="gradient-orb"
+        style="
+          width: 500px;
+          height: 500px;
+          background: rgba(0, 212, 170, 0.06);
+          top: 20%;
+          left: 30%;
+        "
+      ></div>
+      <div class="slide-content">
+        <h1 class="reveal" style="margin-bottom: clamp(0.5rem, 1.5vw, 1.5rem)">
+          Thank <span class="accent">You</span>
+        </h1>
+        <div class="title-divider reveal" style="margin: 0 auto"></div>
+        <p
+          class="reveal"
+          style="
+            margin-top: clamp(0.5rem, 1.5vw, 1.5rem);
+            color: var(--text-secondary);
+            font-size: var(--h2-size);
+            font-weight: 600;
+          "
+        >
+          Questions?
+        </p>
+        <div
+          class="title-team reveal"
+          style="margin-top: clamp(0.5rem, 1vw, 1rem)"
+        >
+          <span>Prithvi Vinod Nair</span>
+          <span>Dasaradhi Boddu</span>
+          <span>Venkata Nagasai Sreeram Avasarala</span>
+        </div>
+        <div
+          class="takeaway-box reveal"
+          style="margin: clamp(0.5rem, 1.5vw, 1.5rem) auto 0"
+        >
+          <p>
+            <span style="color: var(--accent); font-weight: 700"
+              >Key Takeaway:</span
+            >
+            Behavioral risk factors remain the strongest predictors of chronic
+            disease. Environmental and socioeconomic data at county-level
+            aggregation do not significantly improve individual-level
+            predictions &mdash; granularity and geographic diversity may be
+            critical for future studies.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+      class SlidePresentation {
+        constructor() {
+          this.slides = document.querySelectorAll(".slide");
+          this.currentSlide = 0;
+          this.setupIntersectionObserver();
+          this.setupKeyboardNav();
+          this.setupTouchNav();
+          this.setupProgressBar();
+          this.setupNavDots();
+        }
+        setupIntersectionObserver() {
+          const observer = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add("visible");
+                  const idx = Array.from(this.slides).indexOf(entry.target);
+                  if (idx >= 0) {
+                    this.currentSlide = idx;
+                    this.updateNavDots();
+                    this.updateProgressBar();
+                  }
+                }
+              });
+            },
+            { threshold: 0.4 },
+          );
+          this.slides.forEach((slide) => observer.observe(slide));
+        }
+        setupKeyboardNav() {
+          document.addEventListener("keydown", (e) => {
+            if (
+              e.key === "ArrowDown" ||
+              e.key === "ArrowRight" ||
+              e.key === " " ||
+              e.key === "PageDown"
+            ) {
+              e.preventDefault();
+              this.goToSlide(
+                Math.min(this.currentSlide + 1, this.slides.length - 1),
+              );
+            } else if (
+              e.key === "ArrowUp" ||
+              e.key === "ArrowLeft" ||
+              e.key === "PageUp"
+            ) {
+              e.preventDefault();
+              this.goToSlide(Math.max(this.currentSlide - 1, 0));
+            } else if (e.key === "Home") {
+              e.preventDefault();
+              this.goToSlide(0);
+            } else if (e.key === "End") {
+              e.preventDefault();
+              this.goToSlide(this.slides.length - 1);
+            }
+          });
+        }
+        setupTouchNav() {
+          let startY = 0;
+          document.addEventListener("touchstart", (e) => {
+            startY = e.touches[0].clientY;
+          });
+          document.addEventListener("touchend", (e) => {
+            const diff = startY - e.changedTouches[0].clientY;
+            if (Math.abs(diff) > 50) {
+              if (diff > 0)
+                this.goToSlide(
+                  Math.min(this.currentSlide + 1, this.slides.length - 1),
+                );
+              else this.goToSlide(Math.max(this.currentSlide - 1, 0));
+            }
+          });
+        }
+        setupProgressBar() {
+          this.progressBar = document.getElementById("progressBar");
+          this.updateProgressBar();
+        }
+        updateProgressBar() {
+          if (this.progressBar) {
+            const pct = ((this.currentSlide + 1) / this.slides.length) * 100;
+            this.progressBar.style.width = pct + "%";
+          }
+        }
+        setupNavDots() {
+          const nav = document.getElementById("navDots");
+          if (!nav) return;
+          this.slides.forEach((_, i) => {
+            const dot = document.createElement("button");
+            dot.className = "nav-dot" + (i === 0 ? " active" : "");
+            dot.setAttribute("aria-label", `Go to slide ${i + 1}`);
+            dot.addEventListener("click", () => this.goToSlide(i));
+            nav.appendChild(dot);
+          });
+          this.dots = nav.querySelectorAll(".nav-dot");
+        }
+        updateNavDots() {
+          if (!this.dots) return;
+          this.dots.forEach((dot, i) => {
+            dot.classList.toggle("active", i === this.currentSlide);
+          });
+        }
+        goToSlide(index) {
+          this.slides[index].scrollIntoView({ behavior: "smooth" });
+        }
+      }
+      new SlidePresentation();
+    </script>
+  </body>
+</html>
